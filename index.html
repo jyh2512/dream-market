@@ -238,8 +238,8 @@
       <!-- Modal Header -->
       <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0">
         <div>
-          <h2 class="font-display text-xl text-gray-900">보물 물품 등록하기</h2>
-          <p class="text-xs text-gray-500">회원가입 없이 바로 올려요 (가격 없음 · 현장 거래)</p>
+          <h2 id="registerModalTitle" class="font-display text-xl text-gray-900">보물 물품 등록하기</h2>
+          <p id="registerModalSub" class="text-xs text-gray-500">회원가입 없이 바로 올려요 (가격 없음 · 현장 거래)</p>
         </div>
         <button type="button" onclick="closeRegisterModal()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600">
           ✕
@@ -350,7 +350,7 @@
         </div>
 
         <!-- 4-digit PIN -->
-        <div>
+        <div id="passwordFieldWrap">
           <label for="inputPassword" class="block text-xs font-bold text-gray-700 mb-1.5">
             수정/삭제용 비밀번호 (숫자 4자리) <span class="text-brand-500">*</span>
           </label>
@@ -365,7 +365,7 @@
             class="w-full px-3.5 py-3 rounded-xl border border-gray-200 text-sm tracking-[0.4em] font-bold focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
           />
           <p class="text-[11px] text-gray-500 mt-1">
-            판매완료 처리하거나 글을 삭제할 때 꼭 필요하니 기억해 두세요!
+            판매완료 처리나 물품 수정·삭제 시 꼭 필요하니 기억해 두세요!
           </p>
         </div>
 
@@ -426,11 +426,11 @@
       </div>
 
       <!-- Detail Footer Actions -->
-      <div class="px-5 py-3.5 border-t border-gray-100 bg-gray-50/70 shrink-0 flex items-center gap-2">
+      <div class="px-4 sm:px-5 py-3.5 border-t border-gray-100 bg-gray-50/70 shrink-0 flex items-center gap-1.5 sm:gap-2">
         <button
           id="detailLikeBtn"
           type="button"
-          class="shrink-0 flex items-center gap-1.5 px-4 py-2.5 rounded-xl border font-bold text-sm active:scale-95 transition"
+          class="shrink-0 flex items-center gap-1 px-3 py-2.5 rounded-xl border font-bold text-sm active:scale-95 transition"
         >
           <span id="detailLikeHeart">🤍</span>
           <span id="detailLikeCount">0</span>
@@ -439,15 +439,23 @@
         <button
           id="detailStatusBtn"
           type="button"
-          class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm active:scale-95 transition"
+          class="flex-1 py-2.5 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm active:scale-95 transition"
         >
-          판매완료 처리
+          판매완료
+        </button>
+
+        <button
+          id="detailEditBtn"
+          type="button"
+          class="shrink-0 py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-600 font-bold text-xs sm:text-sm border border-blue-200 active:scale-95 transition"
+        >
+          수정
         </button>
 
         <button
           id="detailDeleteBtn"
           type="button"
-          class="shrink-0 py-2.5 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs sm:text-sm border border-rose-200 active:scale-95 transition"
+          class="shrink-0 py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs sm:text-sm border border-rose-200 active:scale-95 transition"
         >
           삭제
         </button>
@@ -519,7 +527,9 @@
     let activeCategory = '전체';
     let compressedBase64 = '';
     let selectedItemId = null;
-    let pendingPinAction = null; // { type: 'status'|'delete', itemId, nextStatus }
+    let editingItemId = null;
+    let editingPin = '';
+    let pendingPinAction = null; // { type: 'status'|'edit'|'delete', itemId, nextStatus }
     const likeBusySet = new Set();
 
     // ================= LocalStorage Liked Helper =================
@@ -889,8 +899,57 @@
       renderGallery();
     });
 
-    // ================= Register Modal Logic =================
+    // ================= Register / Edit Modal Logic =================
     function openRegisterModal() {
+      editingItemId = null;
+      editingPin = '';
+      resetRegisterForm();
+
+      document.getElementById('registerModalTitle').textContent = '보물 물품 등록하기';
+      document.getElementById('registerModalSub').textContent = '회원가입 없이 바로 올려요 (가격 없음 · 현장 거래)';
+      document.getElementById('passwordFieldWrap').classList.remove('hidden');
+      document.getElementById('inputPassword').required = true;
+      document.getElementById('btnSubmitItem').innerHTML = '<span>장터에 물품 올리기</span>';
+
+      const modal = document.getElementById('registerModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function openEditModal(item, verifiedPin) {
+      editingItemId = item.id;
+      editingPin = verifiedPin;
+      compressedBase64 = '';
+
+      document.getElementById('registerForm').reset();
+      document.getElementById('registerModalTitle').textContent = '물품 정보 수정하기';
+      document.getElementById('registerModalSub').textContent = '사진을 바꾸지 않으면 기존 사진이 유지돼요';
+
+      // 기존 사진 미리보기 표시
+      const preview = document.getElementById('photoPreview');
+      delete preview.dataset.fallbackTried;
+      preview.onerror = () => handleImgError(preview, item.imageFileId || '');
+      preview.src = buildImgTagSrc(item);
+      preview.classList.remove('hidden');
+      document.getElementById('photoPlaceholder').classList.add('hidden');
+      const badge = document.getElementById('photoMetaBadge');
+      badge.textContent = '기존 사진 유지 (변경 가능)';
+      badge.classList.remove('hidden');
+      document.getElementById('btnChangePhoto').classList.remove('hidden');
+
+      // 기존 입력값 채우기
+      document.getElementById('inputSeller').value = item.sellerName || '';
+      selectFormCategory(item.category || '도서/문구');
+      document.getElementById('inputTitle').value = item.title || '';
+      document.getElementById('inputDesc').value = item.description || '';
+      document.getElementById('descCount').textContent = `${(item.description || '').length} / 300`;
+
+      // 수정 모드에서는 이미 비밀번호 검증 완료
+      document.getElementById('passwordFieldWrap').classList.add('hidden');
+      document.getElementById('inputPassword').required = false;
+      document.getElementById('btnSubmitItem').innerHTML = '<span>수정 내용 저장하기</span>';
+
       const modal = document.getElementById('registerModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -898,6 +957,8 @@
     }
 
     function closeRegisterModal() {
+      editingItemId = null;
+      editingPin = '';
       const modal = document.getElementById('registerModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
@@ -907,8 +968,10 @@
     function resetRegisterForm() {
       document.getElementById('registerForm').reset();
       compressedBase64 = '';
-      document.getElementById('photoPreview').classList.add('hidden');
-      document.getElementById('photoPreview').src = '';
+      const preview = document.getElementById('photoPreview');
+      preview.onerror = null;
+      preview.classList.add('hidden');
+      preview.src = '';
       document.getElementById('photoPlaceholder').classList.remove('hidden');
       document.getElementById('photoMetaBadge').classList.add('hidden');
       document.getElementById('btnChangePhoto').classList.add('hidden');
@@ -969,7 +1032,9 @@
     document.getElementById('registerForm').addEventListener('submit', async (e) => {
       e.preventDefault();
 
-      if (!compressedBase64) {
+      const isEdit = Boolean(editingItemId);
+
+      if (!isEdit && !compressedBase64) {
         showToast('물품 사진을 먼저 선택해 주세요! 📷', 'error');
         return;
       }
@@ -978,7 +1043,7 @@
       const category = document.getElementById('inputCategory').value.trim();
       const title = document.getElementById('inputTitle').value.trim();
       const description = document.getElementById('inputDesc').value.trim();
-      const password = document.getElementById('inputPassword').value.trim();
+      const password = isEdit ? editingPin : document.getElementById('inputPassword').value.trim();
 
       if (!/^\d{4}$/.test(password)) {
         showToast('비밀번호는 숫자 4자리로 입력해 주세요.', 'error');
@@ -992,40 +1057,73 @@
           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
         </svg>
-        <span>사진 업로드 및 등록 중...</span>
+        <span>${isEdit ? (compressedBase64 ? '사진 교체 및 수정 중...' : '수정 내용 저장 중...') : '사진 업로드 및 등록 중...'}</span>
       `;
 
       try {
-        const res = await apiPost({
-          action: 'create',
-          sellerName,
-          category,
-          title,
-          description,
-          password,
-          imageBase64: compressedBase64
-        });
+        if (isEdit) {
+          const payload = {
+            action: 'update',
+            id: editingItemId,
+            password,
+            sellerName,
+            category,
+            title,
+            description
+          };
+          if (compressedBase64) {
+            payload.imageBase64 = compressedBase64;
+          }
 
-        if (!res.ok) {
-          throw new Error(res.error || '물품 등록에 실패했습니다.');
-        }
+          const res = await apiPost(payload);
+          if (!res.ok) {
+            throw new Error(res.error || '물품 수정에 실패했습니다.');
+          }
 
-        if (res.item) {
-          allItems.unshift(res.item);
-          updateStats();
-          renderGallery();
+          if (res.item) {
+            const idx = allItems.findIndex(i => i.id === res.item.id);
+            if (idx !== -1) allItems[idx] = res.item;
+            updateStats();
+            renderGallery();
+          } else {
+            await loadItems();
+          }
+
+          closeRegisterModal();
+          resetRegisterForm();
+          showToast('물품 정보가 수정되었어요! ✨', 'success');
         } else {
-          await loadItems();
-        }
+          const res = await apiPost({
+            action: 'create',
+            sellerName,
+            category,
+            title,
+            description,
+            password,
+            imageBase64: compressedBase64
+          });
 
-        closeRegisterModal();
-        resetRegisterForm();
-        showToast('꿈꾸장터에 물품이 등록되었어요! 🎉', 'success');
+          if (!res.ok) {
+            throw new Error(res.error || '물품 등록에 실패했습니다.');
+          }
+
+          if (res.item) {
+            allItems.unshift(res.item);
+            updateStats();
+            renderGallery();
+          } else {
+            await loadItems();
+          }
+
+          closeRegisterModal();
+          resetRegisterForm();
+          showToast('꿈꾸장터에 물품이 등록되었어요! 🎉', 'success');
+        }
       } catch (err) {
-        showToast(err.message || '등록 중 오류가 발생했습니다.', 'error');
+        showToast(err.message || (isEdit ? '수정 중 오류가 발생했습니다.' : '등록 중 오류가 발생했습니다.'), 'error');
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<span>장터에 물품 올리기</span>';
+        btn.innerHTML = isEdit ? '<span>수정 내용 저장하기</span>' : '<span>장터에 물품 올리기</span>';
       }
     });
 
@@ -1082,14 +1180,17 @@
 
       const statusBtn = document.getElementById('detailStatusBtn');
       if (isSold) {
-        statusBtn.textContent = '판매중으로 변경';
-        statusBtn.className = 'flex-1 py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm active:scale-95 transition';
+        statusBtn.textContent = '판매중 변경';
+        statusBtn.className = 'flex-1 py-2.5 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm active:scale-95 transition';
         statusBtn.onclick = () => openPinModal({ type: 'status', itemId: item.id, nextStatus: 'available' });
       } else {
-        statusBtn.textContent = '판매완료 처리';
-        statusBtn.className = 'flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm active:scale-95 transition';
+        statusBtn.textContent = '판매완료';
+        statusBtn.className = 'flex-1 py-2.5 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm active:scale-95 transition';
         statusBtn.onclick = () => openPinModal({ type: 'status', itemId: item.id, nextStatus: 'sold' });
       }
+
+      document.getElementById('detailEditBtn').onclick = () =>
+        openPinModal({ type: 'edit', itemId: item.id });
 
       document.getElementById('detailDeleteBtn').onclick = () =>
         openPinModal({ type: 'delete', itemId: item.id });
@@ -1115,6 +1216,11 @@
         descEl.textContent = '삭제하면 복구할 수 없어요. 숫자 4자리 비밀번호를 입력해 주세요.';
         confirmBtn.className = 'py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 disabled:bg-gray-300 text-white font-bold text-sm';
         confirmBtn.textContent = '삭제하기';
+      } else if (actionInfo.type === 'edit') {
+        titleEl.textContent = '물품 수정 확인';
+        descEl.textContent = '물품 등록 시 입력한 숫자 4자리 비밀번호를 입력해 주세요.';
+        confirmBtn.className = 'py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-bold text-sm';
+        confirmBtn.textContent = '수정하기';
       } else if (actionInfo.nextStatus === 'sold') {
         titleEl.textContent = '판매완료 처리';
         descEl.textContent = '물품 등록 시 입력한 숫자 4자리 비밀번호를 입력해 주세요.';
@@ -1163,7 +1269,22 @@
       errEl.classList.add('hidden');
 
       try {
-        if (pendingPinAction.type === 'delete') {
+        if (pendingPinAction.type === 'edit') {
+          const itemId = pendingPinAction.itemId;
+          const res = await apiPost({
+            action: 'verifyPin',
+            id: itemId,
+            password
+          });
+          if (!res.ok) throw new Error(res.error || '비밀번호가 일치하지 않습니다.');
+
+          const target = allItems.find(i => i.id === itemId);
+          closePinModal();
+          closeDetailModal();
+          if (target) {
+            openEditModal(target, password);
+          }
+        } else if (pendingPinAction.type === 'delete') {
           const res = await apiPost({
             action: 'delete',
             id: pendingPinAction.itemId,

@@ -154,6 +154,10 @@ function doPost(e) {
     switch (action) {
       case 'create':
         return jsonResponse(createItem_(payload));
+      case 'verifyPin':
+        return jsonResponse(verifyItemPin_(payload));
+      case 'update':
+        return jsonResponse(updateItem_(payload));
       case 'like':
         return jsonResponse(toggleLike_(payload));
       case 'status':
@@ -312,6 +316,106 @@ function createItem_(payload) {
       likes: 0,
       status: 'available',
       createdAt: createdAt
+    }
+  };
+}
+
+/**
+ * 비밀번호 사전 확인 (수정 화면 진입 전 검증)
+ */
+function verifyItemPin_(payload) {
+  const id = String(payload.id || '').trim();
+  const password = String(payload.password || '').trim();
+
+  const found = findRowById_(id);
+  if (!found) {
+    return { ok: false, error: '해당 물품을 찾을 수 없습니다.' };
+  }
+  if (!verifyPassword_(found.rowValues[9], password)) {
+    return { ok: false, error: '비밀번호가 일치하지 않습니다.' };
+  }
+  return { ok: true, id: id };
+}
+
+/**
+ * 비밀번호 확인 후 물품 정보 수정 (사진은 새로 올린 경우에만 교체)
+ */
+function updateItem_(payload) {
+  const id = String(payload.id || '').trim();
+  const password = String(payload.password || '').trim();
+  const sellerName = String(payload.sellerName || '').trim();
+  const category = String(payload.category || '').trim();
+  const title = String(payload.title || '').trim();
+  const description = String(payload.description || '').trim();
+  const imageBase64 = String(payload.imageBase64 || '').trim();
+
+  const found = findRowById_(id);
+  if (!found) {
+    return { ok: false, error: '해당 물품을 찾을 수 없습니다.' };
+  }
+  if (!verifyPassword_(found.rowValues[9], password)) {
+    return { ok: false, error: '비밀번호가 일치하지 않습니다.' };
+  }
+  if (!sellerName || sellerName.length > 30) {
+    return { ok: false, error: '판매자 이름을 입력해 주세요 (최대 30자).' };
+  }
+  if (ALLOWED_CATEGORIES.indexOf(category) === -1) {
+    return { ok: false, error: '올바른 카테고리를 선택해 주세요.' };
+  }
+  if (!title || title.length > 60) {
+    return { ok: false, error: '물품명을 입력해 주세요 (최대 60자).' };
+  }
+  if (!description || description.length > 500) {
+    return { ok: false, error: '물품 소개글을 입력해 주세요 (최대 500자).' };
+  }
+
+  let imageUrl = String(found.rowValues[5] || '');
+  let imageFileId = String(found.rowValues[6] || '');
+  const oldFileId = imageFileId;
+
+  if (imageBase64) {
+    const cleanedBase64 = imageBase64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
+    const bytes = Utilities.base64Decode(cleanedBase64);
+    const fileName = id + '_' + Date.now() + '.jpg';
+
+    const folder = getPhotoFolder_();
+    const blob = Utilities.newBlob(bytes, 'image/jpeg', fileName);
+    const file = folder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+    imageFileId = file.getId();
+    imageUrl = 'https://drive.google.com/thumbnail?id=' + imageFileId + '&sz=w1000';
+
+    if (oldFileId && oldFileId !== imageFileId) {
+      try {
+        DriveApp.getFileById(oldFileId).setTrashed(true);
+      } catch (_) {}
+    }
+  }
+
+  // sellerName, category, title, description, imageUrl, imageFileId (B~G열) 일괄 수정
+  found.sheet.getRange(found.rowIndex, 2, 1, 6).setValues([[
+    sellerName,
+    category,
+    title,
+    description,
+    imageUrl,
+    imageFileId
+  ]]);
+
+  return {
+    ok: true,
+    item: {
+      id: id,
+      sellerName: sellerName,
+      category: category,
+      title: title,
+      description: description,
+      imageUrl: imageUrl,
+      imageFileId: imageFileId,
+      likes: Number(found.rowValues[7]) || 0,
+      status: String(found.rowValues[8] || 'available'),
+      createdAt: found.rowValues[10] ? String(found.rowValues[10]) : ''
     }
   };
 }

@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>꿈꾸장터 | 꿈마실캠프 사전 물품 쇼케이스</title>
+  <meta name="description" content="꿈마실캠프 '꿈꾸장터' 사전 물품 등록 및 구경하기 웹앱" />
+  <meta name="theme-color" content="#F97316" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FFFBF5',
+            warm: '#FEF3E2',
+            brand: {
+              50: '#FFF7ED',
+              100: '#FFEDD5',
+              200: '#FED7AA',
+              400: '#FB923C',
+              500: '#F97316',
+              600: '#EA580C',
+              700: '#C2410C'
+            },
+            forest: {
+              50: '#ECFDF5',
+              500: '#10B981',
+              600: '#059669'
+            }
+          },
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'Noto Sans KR', 'sans-serif'],
+            display: ['Jua', 'Pretendard', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Korean Web Fonts -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #FFFBF5;
+      color: #1F2937;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes heartPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.35); }
+      70% { transform: scale(0.9); }
+      100% { transform: scale(1); }
+    }
+    .animate-heart { animation: heartPop 0.35s ease; }
+
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-sheet { animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-gradient-to-br from-brand-500 via-orange-500 to-amber-500 text-white relative overflow-hidden">
+    <div class="absolute -right-8 -top-8 w-36 h-36 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
+    <div class="absolute -left-6 bottom-0 w-28 h-28 bg-amber-300/20 rounded-full blur-lg pointer-events-none"></div>
+
+    <div class="max-w-5xl mx-auto px-4 pt-5 pb-5 relative z-10">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-sm text-xs font-semibold px-2.5 py-1 rounded-full mb-2">
+            <span>🏕️</span>
+            <span>꿈마실캠프 현장 거래 장터</span>
+          </div>
+          <h1 class="font-display text-3xl sm:text-4xl tracking-tight leading-none drop-shadow-sm">
+            꿈꾸장터
+          </h1>
+          <p class="text-orange-50 text-xs sm:text-sm mt-1.5 font-medium">
+            캠프에 가져올 보물을 미리 올리고 구경해 보세요!
+          </p>
+        </div>
+        <button
+          id="btnRefresh"
+          type="button"
+          onclick="loadItems(true)"
+          class="shrink-0 w-10 h-10 rounded-2xl bg-white/20 hover:bg-white/30 active:scale-95 transition flex items-center justify-center backdrop-blur-sm"
+          aria-label="새로고침"
+          title="새로고침"
+        >
+          <svg id="refreshIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Quick Stats & Info Strip -->
+      <div class="mt-4 flex items-center justify-between gap-2 bg-white/15 backdrop-blur-sm rounded-2xl px-3.5 py-2.5 text-xs">
+        <div class="flex items-center gap-3">
+          <span>등록 물품 <strong id="statTotal" class="text-sm font-bold">0</strong>개</span>
+          <span class="opacity-50">|</span>
+          <span>판매중 <strong id="statAvailable" class="text-sm font-bold">0</strong>개</span>
+        </div>
+        <span class="text-orange-50/95 font-medium">가격 없이 현장 거래 💛</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sticky Category Filter Bar -->
+  <nav class="sticky top-0 z-30 bg-cream/95 backdrop-blur-md border-b border-orange-100/80 shadow-sm shadow-orange-100/40">
+    <div class="max-w-5xl mx-auto px-4 py-2.5">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar" id="categoryBar">
+        <button data-cat="전체" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition bg-brand-500 text-white shadow-sm">
+          ✨ 전체
+        </button>
+        <button data-cat="도서/문구" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition bg-white text-gray-600 border border-orange-100 hover:bg-orange-50">
+          📚 도서/문구
+        </button>
+        <button data-cat="장난감/취미" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition bg-white text-gray-600 border border-orange-100 hover:bg-orange-50">
+          🧸 장난감/취미
+        </button>
+        <button data-cat="의류/잡화" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition bg-white text-gray-600 border border-orange-100 hover:bg-orange-50">
+          👕 의류/잡화
+        </button>
+        <button data-cat="생활/기타" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition bg-white text-gray-600 border border-orange-100 hover:bg-orange-50">
+          🎒 생활/기타
+        </button>
+        <button data-cat="찜한물품" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition bg-white text-rose-500 border border-rose-100 hover:bg-rose-50">
+          ❤️ 내 찜
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Gallery -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-4 pt-4 pb-28">
+    <!-- Loading Skeleton -->
+    <div id="loadingGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl overflow-hidden border border-orange-100/70 shadow-sm animate-pulse">
+        <div class="aspect-square bg-orange-100/70"></div>
+        <div class="p-3 space-y-2">
+          <div class="h-3 bg-orange-100 rounded w-1/3"></div>
+          <div class="h-4 bg-gray-200 rounded w-4/5"></div>
+          <div class="h-3 bg-gray-100 rounded w-2/3"></div>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl overflow-hidden border border-orange-100/70 shadow-sm animate-pulse">
+        <div class="aspect-square bg-orange-100/70"></div>
+        <div class="p-3 space-y-2">
+          <div class="h-3 bg-orange-100 rounded w-1/3"></div>
+          <div class="h-4 bg-gray-200 rounded w-3/4"></div>
+          <div class="h-3 bg-gray-100 rounded w-1/2"></div>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl overflow-hidden border border-orange-100/70 shadow-sm animate-pulse hidden sm:block">
+        <div class="aspect-square bg-orange-100/70"></div>
+        <div class="p-3 space-y-2">
+          <div class="h-3 bg-orange-100 rounded w-1/3"></div>
+          <div class="h-4 bg-gray-200 rounded w-4/5"></div>
+          <div class="h-3 bg-gray-100 rounded w-2/3"></div>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl overflow-hidden border border-orange-100/70 shadow-sm animate-pulse hidden lg:block">
+        <div class="aspect-square bg-orange-100/70"></div>
+        <div class="p-3 space-y-2">
+          <div class="h-3 bg-orange-100 rounded w-1/3"></div>
+          <div class="h-4 bg-gray-200 rounded w-3/4"></div>
+          <div class="h-3 bg-gray-100 rounded w-1/2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Banner -->
+    <div id="errorBox" class="hidden bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl p-5 text-center my-6">
+      <p class="font-bold text-sm mb-1">물품 목록을 불러오지 못했어요 😢</p>
+      <p id="errorMsg" class="text-xs text-rose-600 mb-3"></p>
+      <button onclick="loadItems(true)" class="px-4 py-2 bg-rose-500 text-white text-xs font-bold rounded-xl active:scale-95 transition">
+        다시 시도하기
+      </button>
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyBox" class="hidden py-16 px-4 text-center">
+      <div class="w-20 h-20 mx-auto rounded-3xl bg-orange-100/80 flex items-center justify-center text-4xl mb-4">
+        🧺
+      </div>
+      <h2 id="emptyTitle" class="font-display text-xl text-gray-800 mb-1">아직 등록된 물품이 없어요</h2>
+      <p id="emptySub" class="text-sm text-gray-500 mb-5">꿈꾸장터의 첫 번째 보물을 올려볼까요?</p>
+      <button
+        onclick="openRegisterModal()"
+        class="inline-flex items-center gap-1.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm px-5 py-3 rounded-2xl shadow-md shadow-brand-500/25 active:scale-95 transition"
+      >
+        <span>＋</span>
+        <span>첫 물품 등록하기</span>
+      </button>
+    </div>
+
+    <!-- Cards Grid -->
+    <div id="itemsGrid" class="hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+  </main>
+
+  <!-- Floating Action Button (Register Item) -->
+  <div class="fixed bottom-5 right-4 sm:right-6 z-40" style="padding-bottom: env(safe-area-inset-bottom);">
+    <button
+      id="fabRegister"
+      onclick="openRegisterModal()"
+      class="flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm sm:text-base pl-4 pr-5 py-3.5 rounded-full shadow-lg shadow-brand-500/35 active:scale-95 transition"
+    >
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+      </svg>
+      <span>물품 등록</span>
+    </button>
+  </div>
+
+  <!-- ================= REGISTER MODAL ================= -->
+  <div id="registerModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs">
+    <div class="animate-sheet bg-white w-full sm:max-w-lg sm:rounded-3xl rounded-t-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0">
+        <div>
+          <h2 class="font-display text-xl text-gray-900">보물 물품 등록하기</h2>
+          <p class="text-xs text-gray-500">회원가입 없이 바로 올려요 (가격 없음 · 현장 거래)</p>
+        </div>
+        <button type="button" onclick="closeRegisterModal()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600">
+          ✕
+        </button>
+      </div>
+
+      <!-- Form -->
+      <form id="registerForm" class="overflow-y-auto px-5 py-4 space-y-4">
+        <!-- Photo Picker -->
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1.5">
+            물품 사진 <span class="text-brand-500">*</span>
+          </label>
+          <input id="photoInput" type="file" accept="image/*" class="hidden" />
+          <div
+            id="photoDropzone"
+            onclick="document.getElementById('photoInput').click()"
+            class="relative w-full aspect-[4/3] rounded-2xl border-2 border-dashed border-orange-200 bg-orange-50/50 hover:bg-orange-50 transition cursor-pointer overflow-hidden flex flex-col items-center justify-center text-center p-4"
+          >
+            <div id="photoPlaceholder" class="flex flex-col items-center">
+              <div class="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center text-2xl mb-2">
+                📷
+              </div>
+              <p class="text-sm font-bold text-gray-700">사진 촬영 또는 앨범에서 선택</p>
+              <p class="text-xs text-gray-500 mt-0.5">가로 800px JPEG로 자동 압축돼요</p>
+            </div>
+            <img id="photoPreview" class="hidden absolute inset-0 w-full h-full object-cover" alt="미리보기" />
+            <div id="photoMetaBadge" class="hidden absolute bottom-2.5 left-2.5 bg-black/65 text-white text-[11px] font-medium px-2.5 py-1 rounded-full backdrop-blur-xs"></div>
+            <button
+              id="btnChangePhoto"
+              type="button"
+              onclick="event.stopPropagation(); document.getElementById('photoInput').click();"
+              class="hidden absolute bottom-2.5 right-2.5 bg-white/95 text-gray-800 text-xs font-bold px-3 py-1.5 rounded-full shadow"
+            >
+              사진 변경
+            </button>
+          </div>
+        </div>
+
+        <!-- Seller Name -->
+        <div>
+          <label for="inputSeller" class="block text-xs font-bold text-gray-700 mb-1.5">
+            판매자 이름 <span class="text-brand-500">*</span>
+          </label>
+          <input
+            id="inputSeller"
+            type="text"
+            required
+            maxlength="30"
+            placeholder="예) 김꿈마실 (또는 닉네임)"
+            class="w-full px-3.5 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+          />
+        </div>
+
+        <!-- Category -->
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1.5">
+            카테고리 <span class="text-brand-500">*</span>
+          </label>
+          <input id="inputCategory" type="hidden" value="도서/문구" />
+          <div class="grid grid-cols-2 gap-2" id="formCategoryGroup">
+            <button type="button" data-val="도서/문구" class="form-cat-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border-2 border-brand-500 bg-brand-50 text-brand-700 transition">
+              📚 도서/문구
+            </button>
+            <button type="button" data-val="장난감/취미" class="form-cat-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 transition">
+              🧸 장난감/취미
+            </button>
+            <button type="button" data-val="의류/잡화" class="form-cat-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 transition">
+              👕 의류/잡화
+            </button>
+            <button type="button" data-val="생활/기타" class="form-cat-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 transition">
+              🎒 생활/기타
+            </button>
+          </div>
+        </div>
+
+        <!-- Title -->
+        <div>
+          <label for="inputTitle" class="block text-xs font-bold text-gray-700 mb-1.5">
+            물품명 <span class="text-brand-500">*</span>
+          </label>
+          <input
+            id="inputTitle"
+            type="text"
+            required
+            maxlength="60"
+            placeholder="예) 거의 새것! 어린이 추리동화 3권 세트"
+            class="w-full px-3.5 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+          />
+        </div>
+
+        <!-- Description -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="inputDesc" class="text-xs font-bold text-gray-700">
+              물품 소개글 <span class="text-brand-500">*</span>
+            </label>
+            <span id="descCount" class="text-[11px] text-gray-400">0 / 300</span>
+          </div>
+          <textarea
+            id="inputDesc"
+            rows="3"
+            required
+            maxlength="300"
+            placeholder="물품 상태, 사용감, 추천하는 이유 등을 자유롭게 적어 주세요!"
+            class="w-full px-3.5 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 resize-none"
+          ></textarea>
+        </div>
+
+        <!-- 4-digit PIN -->
+        <div>
+          <label for="inputPassword" class="block text-xs font-bold text-gray-700 mb-1.5">
+            수정/삭제용 비밀번호 (숫자 4자리) <span class="text-brand-500">*</span>
+          </label>
+          <input
+            id="inputPassword"
+            type="password"
+            inputmode="numeric"
+            pattern="[0-9]{4}"
+            maxlength="4"
+            required
+            placeholder="예) 1234"
+            class="w-full px-3.5 py-3 rounded-xl border border-gray-200 text-sm tracking-[0.4em] font-bold focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+          />
+          <p class="text-[11px] text-gray-500 mt-1">
+            판매완료 처리하거나 글을 삭제할 때 꼭 필요하니 기억해 두세요!
+          </p>
+        </div>
+
+        <!-- Submit -->
+        <div class="pt-1 pb-2">
+          <button
+            id="btnSubmitItem"
+            type="submit"
+            class="w-full py-3.5 rounded-2xl bg-brand-500 hover:bg-brand-600 disabled:bg-gray-300 text-white font-bold text-sm sm:text-base shadow-md shadow-brand-500/20 active:scale-[0.99] transition flex items-center justify-center gap-2"
+          >
+            <span>장터에 물품 올리기</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= ITEM DETAIL MODAL ================= -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs">
+    <div class="animate-sheet bg-white w-full sm:max-w-lg sm:rounded-3xl rounded-t-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="relative bg-gray-100 shrink-0">
+        <div class="aspect-[4/3] w-full overflow-hidden bg-orange-50 relative">
+          <img id="detailImg" src="" alt="" class="w-full h-full object-cover" />
+          <div id="detailSoldOverlay" class="hidden absolute inset-0 bg-black/45 flex items-center justify-center">
+            <span class="px-5 py-2 rounded-full border-2 border-white text-white font-display text-2xl tracking-wider bg-black/30 backdrop-blur-xs">
+              판매완료
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="closeDetailModal()"
+          class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/50 hover:bg-black/65 text-white flex items-center justify-center backdrop-blur-xs"
+          aria-label="닫기"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="overflow-y-auto px-5 py-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <span id="detailCategory" class="text-xs font-bold px-2.5 py-1 rounded-full bg-orange-100 text-orange-700"></span>
+            <span id="detailStatusBadge" class="text-xs font-bold px-2.5 py-1 rounded-full"></span>
+          </div>
+          <span id="detailDate" class="text-[11px] text-gray-400"></span>
+        </div>
+
+        <h3 id="detailTitle" class="text-xl font-extrabold text-gray-900 leading-snug"></h3>
+
+        <div class="flex items-center gap-2 text-xs text-gray-600 bg-cream px-3 py-2 rounded-xl border border-orange-100">
+          <span class="text-base">🙋</span>
+          <span>판매자: <strong id="detailSeller" class="text-gray-900"></strong></span>
+          <span class="ml-auto text-brand-600 font-semibold">현장 거래</span>
+        </div>
+
+        <p id="detailDesc" class="text-sm text-gray-700 leading-relaxed whitespace-pre-line py-1"></p>
+      </div>
+
+      <!-- Detail Footer Actions -->
+      <div class="px-5 py-3.5 border-t border-gray-100 bg-gray-50/70 shrink-0 flex items-center gap-2">
+        <button
+          id="detailLikeBtn"
+          type="button"
+          class="shrink-0 flex items-center gap-1.5 px-4 py-2.5 rounded-xl border font-bold text-sm active:scale-95 transition"
+        >
+          <span id="detailLikeHeart">🤍</span>
+          <span id="detailLikeCount">0</span>
+        </button>
+
+        <button
+          id="detailStatusBtn"
+          type="button"
+          class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm active:scale-95 transition"
+        >
+          판매완료 처리
+        </button>
+
+        <button
+          id="detailDeleteBtn"
+          type="button"
+          class="shrink-0 py-2.5 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs sm:text-sm border border-rose-200 active:scale-95 transition"
+        >
+          삭제
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PIN CONFIRM MODAL ================= -->
+  <div id="pinModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+    <div class="animate-sheet bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl">
+      <h3 id="pinModalTitle" class="font-display text-lg text-gray-900 text-center">비밀번호 확인</h3>
+      <p id="pinModalDesc" class="text-xs text-gray-500 text-center mt-1 mb-4">
+        등록할 때 입력한 숫자 4자리를 입력해 주세요.
+      </p>
+
+      <form id="pinForm" class="space-y-3">
+        <input
+          id="pinInput"
+          type="password"
+          inputmode="numeric"
+          pattern="[0-9]{4}"
+          maxlength="4"
+          required
+          placeholder="••••"
+          class="w-full text-center text-2xl tracking-[0.6em] font-extrabold py-3 rounded-2xl border border-gray-200 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+        />
+        <p id="pinErrorMsg" class="hidden text-xs text-rose-600 text-center font-semibold"></p>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button
+            type="button"
+            onclick="closePinModal()"
+            class="py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm"
+          >
+            취소
+          </button>
+          <button
+            id="btnPinConfirm"
+            type="submit"
+            class="py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 disabled:bg-gray-300 text-white font-bold text-sm"
+          >
+            확인
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-all duration-200">
+    <div id="toastInner" class="bg-gray-900/90 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg backdrop-blur-sm whitespace-nowrap"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // [설정] 배포된 Google Apps Script 웹 앱 URL
+    // =========================================================================
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzRPT94eM6Bk8jttLa3qWwoVhy_Za1V3xlpEvWIRd2tKLRSl0Ei4MxQALVGDKcHN3Py/exec';
+
+    const LIKED_STORAGE_KEY = 'dream_market_liked_ids_v1';
+    const CATEGORY_META = {
+      '도서/문구': { emoji: '📚', badgeClass: 'bg-sky-50 text-sky-700 border border-sky-100' },
+      '장난감/취미': { emoji: '🧸', badgeClass: 'bg-amber-50 text-amber-700 border border-amber-100' },
+      '의류/잡화': { emoji: '👕', badgeClass: 'bg-pink-50 text-pink-700 border border-pink-100' },
+      '생활/기타': { emoji: '🎒', badgeClass: 'bg-emerald-50 text-emerald-700 border border-emerald-100' }
+    };
+
+    let allItems = [];
+    let activeCategory = '전체';
+    let compressedBase64 = '';
+    let selectedItemId = null;
+    let pendingPinAction = null; // { type: 'status'|'delete', itemId, nextStatus }
+    const likeBusySet = new Set();
+
+    // ================= LocalStorage Liked Helper =================
+    function getLikedIds() {
+      try {
+        const raw = localStorage.getItem(LIKED_STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch (_) {
+        return new Set();
+      }
+    }
+
+    function saveLikedIds(set) {
+      try {
+        localStorage.setItem(LIKED_STORAGE_KEY, JSON.stringify(Array.from(set)));
+      } catch (_) {}
+    }
+
+    // ================= Toast Helper =================
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toastInner');
+      inner.textContent = message;
+      inner.className = 'text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg backdrop-blur-sm whitespace-nowrap ' + (
+        type === 'error'
+          ? 'bg-rose-600/95 text-white'
+          : type === 'success'
+            ? 'bg-emerald-600/95 text-white'
+            : 'bg-gray-900/90 text-white'
+      );
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-2');
+      }, 2600);
+    }
+
+    // ================= API Calls =================
+    async function apiGetList() {
+      const url = API_URL + (API_URL.includes('?') ? '&' : '?') + 'action=list&_t=' + Date.now();
+      const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+      if (!res.ok) throw new Error('서버 응답 오류 (' + res.status + ')');
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || '데이터를 불러오지 못했습니다.');
+      return data.items || [];
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('서버 요청 실패 (' + res.status + ')');
+      const data = await res.json();
+      return data;
+    }
+
+    // ================= Image URL Fallback =================
+    function buildImgTagSrc(item) {
+      if (item.imageUrl) return item.imageUrl;
+      if (item.imageFileId) return 'https://drive.google.com/thumbnail?id=' + item.imageFileId + '&sz=w1000';
+      return '';
+    }
+
+    function handleImgError(imgEl, fileId) {
+      if (!imgEl.dataset.fallbackTried && fileId) {
+        imgEl.dataset.fallbackTried = '1';
+        imgEl.src = 'https://lh3.googleusercontent.com/d/' + fileId + '=w1000';
+        return;
+      }
+      imgEl.onerror = null;
+      imgEl.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="#FFF7ED"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-size="48">🎁</text></svg>'
+      );
+    }
+
+    // ================= Browser Image Compression (Max Width 800px JPEG) =================
+    function compressImageToJpeg(file, maxWidth = 800, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('이미지 파일을 읽을 수 없습니다.'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('지원하지 않는 이미지 형식입니다.'));
+          img.onload = () => {
+            let targetW = img.naturalWidth || img.width;
+            let targetH = img.naturalHeight || img.height;
+
+            if (targetW > maxWidth) {
+              targetH = Math.round((targetH * maxWidth) / targetW);
+              targetW = maxWidth;
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext('2d');
+            // 투명 PNG 배경을 흰색으로 채운 뒤 JPEG 변환
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, targetW, targetH);
+            ctx.drawImage(img, 0, 0, targetW, targetH);
+
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            const approxBytes = Math.round((dataUrl.length - 'data:image/jpeg;base64,'.length) * 0.75);
+            resolve({
+              dataUrl,
+              width: targetW,
+              height: targetH,
+              sizeKB: Math.max(1, Math.round(approxBytes / 1024))
+            });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ================= Load & Render Gallery =================
+    async function loadItems(isManual = false) {
+      const loadingGrid = document.getElementById('loadingGrid');
+      const itemsGrid = document.getElementById('itemsGrid');
+      const errorBox = document.getElementById('errorBox');
+      const emptyBox = document.getElementById('emptyBox');
+      const refreshIcon = document.getElementById('refreshIcon');
+
+      errorBox.classList.add('hidden');
+      if (isManual) {
+        refreshIcon.classList.add('animate-spin');
+      } else {
+        loadingGrid.classList.remove('hidden');
+        itemsGrid.classList.add('hidden');
+        emptyBox.classList.add('hidden');
+      }
+
+      if (!API_URL || API_URL === 'YOUR_APPS_SCRIPT_WEB_APP_URL') {
+        loadingGrid.classList.add('hidden');
+        refreshIcon.classList.remove('animate-spin');
+        errorBox.classList.remove('hidden');
+        document.getElementById('errorMsg').textContent = 'API_URL이 아직 설정되지 않았습니다.';
+        return;
+      }
+
+      try {
+        allItems = await apiGetList();
+        updateStats();
+        renderGallery();
+        if (isManual) showToast('최신 물품 목록을 불러왔어요!');
+      } catch (err) {
+        loadingGrid.classList.add('hidden');
+        itemsGrid.classList.add('hidden');
+        emptyBox.classList.add('hidden');
+        errorBox.classList.remove('hidden');
+        document.getElementById('errorMsg').textContent = err.message || '네트워크 오류가 발생했습니다.';
+      } finally {
+        loadingGrid.classList.add('hidden');
+        refreshIcon.classList.remove('animate-spin');
+      }
+    }
+
+    function updateStats() {
+      const total = allItems.length;
+      const available = allItems.filter(i => i.status !== 'sold').length;
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statAvailable').textContent = available;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatShortDate(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '';
+      const m = d.getMonth() + 1;
+      const day = d.getDate();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${m}/${day} ${hh}:${mm}`;
+    }
+
+    function renderGallery() {
+      const itemsGrid = document.getElementById('itemsGrid');
+      const emptyBox = document.getElementById('emptyBox');
+      const likedSet = getLikedIds();
+
+      let filtered = allItems;
+      if (activeCategory === '찜한물품') {
+        filtered = allItems.filter(item => likedSet.has(item.id));
+      } else if (activeCategory !== '전체') {
+        filtered = allItems.filter(item => item.category === activeCategory);
+      }
+
+      if (filtered.length === 0) {
+        itemsGrid.classList.add('hidden');
+        emptyBox.classList.remove('hidden');
+        document.getElementById('emptyTitle').textContent =
+          activeCategory === '찜한물품'
+            ? '아직 찜한 물품이 없어요'
+            : activeCategory === '전체'
+              ? '아직 등록된 물품이 없어요'
+              : `'${activeCategory}' 카테고리에 물품이 없어요`;
+        document.getElementById('emptySub').textContent =
+          activeCategory === '찜한물품'
+            ? '마음에 드는 보물에 ❤️ 하트를 눌러 찜해 보세요!'
+            : '꿈꾸장터의 보물을 직접 올려볼까요?';
+        return;
+      }
+
+      emptyBox.classList.add('hidden');
+      itemsGrid.classList.remove('hidden');
+
+      itemsGrid.innerHTML = filtered.map(item => {
+        const isSold = item.status === 'sold';
+        const isLiked = likedSet.has(item.id);
+        const catMeta = CATEGORY_META[item.category] || { emoji: '🎁', badgeClass: 'bg-gray-100 text-gray-700' };
+        const imgSrc = escapeHtml(buildImgTagSrc(item));
+        const fileIdAttr = escapeHtml(item.imageFileId || '');
+
+        return `
+          <article
+            onclick="openDetailModal('${escapeHtml(item.id)}')"
+            class="group bg-white rounded-2xl overflow-hidden border border-orange-100/90 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col ${isSold ? 'opacity-80' : ''}"
+          >
+            <div class="relative aspect-square bg-orange-50 overflow-hidden">
+              <img
+                src="${imgSrc}"
+                alt="${escapeHtml(item.title)}"
+                loading="lazy"
+                onerror="handleImgError(this, '${fileIdAttr}')"
+                class="w-full h-full object-cover group-hover:scale-105 transition duration-300 ${isSold ? 'grayscale-[40%]' : ''}"
+              />
+              <span class="absolute top-2 left-2 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full backdrop-blur-sm bg-white/90 text-gray-800 shadow-xs">
+                ${catMeta.emoji} ${escapeHtml(item.category)}
+              </span>
+              ${isSold ? `
+                <div class="absolute inset-0 bg-black/45 flex items-center justify-center">
+                  <span class="px-3.5 py-1 rounded-full border-2 border-white/90 text-white font-display text-base tracking-wide bg-black/30">
+                    판매완료
+                  </span>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="p-3 flex-1 flex flex-col justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-sm text-gray-900 leading-snug line-clamp-2">
+                  ${escapeHtml(item.title)}
+                </h3>
+                <p class="text-[11px] text-gray-500 mt-1 line-clamp-2 leading-relaxed">
+                  ${escapeHtml(item.description)}
+                </p>
+              </div>
+
+              <div class="pt-2 border-t border-orange-50 flex items-center justify-between gap-1">
+                <span class="text-[11px] font-semibold text-gray-500 truncate">
+                  ${escapeHtml(item.sellerName)}
+                </span>
+                <button
+                  type="button"
+                  onclick="event.stopPropagation(); toggleLike('${escapeHtml(item.id)}', this)"
+                  class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-bold transition active:scale-90 ${
+                    isLiked
+                      ? 'bg-rose-50 text-rose-500 border border-rose-200'
+                      : 'bg-gray-50 text-gray-500 border border-gray-100 hover:bg-rose-50/60'
+                  }"
+                  aria-label="찜하기"
+                >
+                  <span class="heart-icon">${isLiked ? '❤️' : '🤍'}</span>
+                  <span class="like-count">${Number(item.likes) || 0}</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // ================= Like (Duplicate-Prevented via localStorage) =================
+    async function toggleLike(itemId, btnEl) {
+      if (likeBusySet.has(itemId)) return;
+      const item = allItems.find(i => i.id === itemId);
+      if (!item) return;
+
+      const likedSet = getLikedIds();
+      const alreadyLiked = likedSet.has(itemId);
+      const delta = alreadyLiked ? -1 : 1;
+
+      // Optimistic UI update
+      likeBusySet.add(itemId);
+      if (alreadyLiked) {
+        likedSet.delete(itemId);
+      } else {
+        likedSet.add(itemId);
+      }
+      saveLikedIds(likedSet);
+
+      const prevLikes = Number(item.likes) || 0;
+      item.likes = Math.max(0, prevLikes + delta);
+
+      if (btnEl) {
+        const heart = btnEl.querySelector('.heart-icon');
+        if (heart) {
+          heart.classList.remove('animate-heart');
+          void heart.offsetWidth;
+          heart.classList.add('animate-heart');
+        }
+      }
+
+      renderGallery();
+      if (selectedItemId === itemId) {
+        syncDetailModalContent(item);
+      }
+
+      try {
+        const res = await apiPost({ action: 'like', id: itemId, delta });
+        if (res.ok && typeof res.likes === 'number') {
+          item.likes = res.likes;
+          renderGallery();
+          if (selectedItemId === itemId) syncDetailModalContent(item);
+        } else {
+          throw new Error(res.error || '찜하기 처리에 실패했습니다.');
+        }
+      } catch (err) {
+        // Rollback on failure
+        if (alreadyLiked) likedSet.add(itemId);
+        else likedSet.delete(itemId);
+        saveLikedIds(likedSet);
+        item.likes = prevLikes;
+        renderGallery();
+        if (selectedItemId === itemId) syncDetailModalContent(item);
+        showToast(err.message || '잠시 후 다시 시도해 주세요.', 'error');
+      } finally {
+        likeBusySet.delete(itemId);
+      }
+    }
+
+    // ================= Category Filter =================
+    document.getElementById('categoryBar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.cat-btn');
+      if (!btn) return;
+      activeCategory = btn.dataset.cat;
+
+      document.querySelectorAll('.cat-btn').forEach(b => {
+        const isCurrent = b.dataset.cat === activeCategory;
+        if (isCurrent) {
+          b.className = 'cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition bg-brand-500 text-white shadow-sm';
+        } else if (b.dataset.cat === '찜한물품') {
+          b.className = 'cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition bg-white text-rose-500 border border-rose-100 hover:bg-rose-50';
+        } else {
+          b.className = 'cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition bg-white text-gray-600 border border-orange-100 hover:bg-orange-50';
+        }
+      });
+
+      renderGallery();
+    });
+
+    // ================= Register Modal Logic =================
+    function openRegisterModal() {
+      const modal = document.getElementById('registerModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeRegisterModal() {
+      const modal = document.getElementById('registerModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    function resetRegisterForm() {
+      document.getElementById('registerForm').reset();
+      compressedBase64 = '';
+      document.getElementById('photoPreview').classList.add('hidden');
+      document.getElementById('photoPreview').src = '';
+      document.getElementById('photoPlaceholder').classList.remove('hidden');
+      document.getElementById('photoMetaBadge').classList.add('hidden');
+      document.getElementById('btnChangePhoto').classList.add('hidden');
+      document.getElementById('descCount').textContent = '0 / 300';
+      selectFormCategory('도서/문구');
+    }
+
+    function selectFormCategory(val) {
+      document.getElementById('inputCategory').value = val;
+      document.querySelectorAll('.form-cat-btn').forEach(btn => {
+        const active = btn.dataset.val === val;
+        btn.className = active
+          ? 'form-cat-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border-2 border-brand-500 bg-brand-50 text-brand-700 transition'
+          : 'form-cat-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 transition';
+      });
+    }
+
+    document.getElementById('formCategoryGroup').addEventListener('click', (e) => {
+      const btn = e.target.closest('.form-cat-btn');
+      if (btn) selectFormCategory(btn.dataset.val);
+    });
+
+    document.getElementById('inputDesc').addEventListener('input', (e) => {
+      document.getElementById('descCount').textContent = `${e.target.value.length} / 300`;
+    });
+
+    document.getElementById('inputPassword').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+    });
+
+    document.getElementById('pinInput').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+    });
+
+    document.getElementById('photoInput').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      try {
+        showToast('사진을 800px JPEG로 압축하는 중...');
+        const compressed = await compressImageToJpeg(file, 800, 0.82);
+        compressedBase64 = compressed.dataUrl;
+
+        const preview = document.getElementById('photoPreview');
+        preview.src = compressed.dataUrl;
+        preview.classList.remove('hidden');
+        document.getElementById('photoPlaceholder').classList.add('hidden');
+
+        const badge = document.getElementById('photoMetaBadge');
+        badge.textContent = `${compressed.width}×${compressed.height} · ${compressed.sizeKB}KB 압축 완료`;
+        badge.classList.remove('hidden');
+        document.getElementById('btnChangePhoto').classList.remove('hidden');
+      } catch (err) {
+        showToast(err.message || '사진 처리 중 오류가 발생했습니다.', 'error');
+      }
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (!compressedBase64) {
+        showToast('물품 사진을 먼저 선택해 주세요! 📷', 'error');
+        return;
+      }
+
+      const sellerName = document.getElementById('inputSeller').value.trim();
+      const category = document.getElementById('inputCategory').value.trim();
+      const title = document.getElementById('inputTitle').value.trim();
+      const description = document.getElementById('inputDesc').value.trim();
+      const password = document.getElementById('inputPassword').value.trim();
+
+      if (!/^\d{4}$/.test(password)) {
+        showToast('비밀번호는 숫자 4자리로 입력해 주세요.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btnSubmitItem');
+      btn.disabled = true;
+      btn.innerHTML = `
+        <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+        </svg>
+        <span>사진 업로드 및 등록 중...</span>
+      `;
+
+      try {
+        const res = await apiPost({
+          action: 'create',
+          sellerName,
+          category,
+          title,
+          description,
+          password,
+          imageBase64: compressedBase64
+        });
+
+        if (!res.ok) {
+          throw new Error(res.error || '물품 등록에 실패했습니다.');
+        }
+
+        if (res.item) {
+          allItems.unshift(res.item);
+          updateStats();
+          renderGallery();
+        } else {
+          await loadItems();
+        }
+
+        closeRegisterModal();
+        resetRegisterForm();
+        showToast('꿈꾸장터에 물품이 등록되었어요! 🎉', 'success');
+      } catch (err) {
+        showToast(err.message || '등록 중 오류가 발생했습니다.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>장터에 물품 올리기</span>';
+      }
+    });
+
+    // ================= Detail Modal Logic =================
+    function openDetailModal(itemId) {
+      const item = allItems.find(i => i.id === itemId);
+      if (!item) return;
+
+      selectedItemId = itemId;
+      syncDetailModalContent(item);
+
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function syncDetailModalContent(item) {
+      const isSold = item.status === 'sold';
+      const likedSet = getLikedIds();
+      const isLiked = likedSet.has(item.id);
+      const catMeta = CATEGORY_META[item.category] || { emoji: '🎁', badgeClass: 'bg-gray-100 text-gray-700' };
+
+      const imgEl = document.getElementById('detailImg');
+      delete imgEl.dataset.fallbackTried;
+      imgEl.onerror = () => handleImgError(imgEl, item.imageFileId || '');
+      imgEl.src = buildImgTagSrc(item);
+      imgEl.alt = item.title;
+
+      document.getElementById('detailSoldOverlay').classList.toggle('hidden', !isSold);
+      document.getElementById('detailCategory').textContent = `${catMeta.emoji} ${item.category}`;
+      document.getElementById('detailCategory').className = `text-xs font-bold px-2.5 py-1 rounded-full ${catMeta.badgeClass}`;
+
+      const statusBadge = document.getElementById('detailStatusBadge');
+      statusBadge.textContent = isSold ? '판매완료' : '판매중';
+      statusBadge.className = isSold
+        ? 'text-xs font-bold px-2.5 py-1 rounded-full bg-gray-200 text-gray-700'
+        : 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+
+      document.getElementById('detailDate').textContent = formatShortDate(item.createdAt);
+      document.getElementById('detailTitle').textContent = item.title;
+      document.getElementById('detailSeller').textContent = item.sellerName;
+      document.getElementById('detailDesc').textContent = item.description;
+
+      const likeBtn = document.getElementById('detailLikeBtn');
+      likeBtn.className = 'shrink-0 flex items-center gap-1.5 px-4 py-2.5 rounded-xl border font-bold text-sm active:scale-95 transition ' + (
+        isLiked
+          ? 'bg-rose-50 text-rose-500 border-rose-200'
+          : 'bg-white text-gray-600 border-gray-200 hover:bg-rose-50/60'
+      );
+      document.getElementById('detailLikeHeart').textContent = isLiked ? '❤️' : '🤍';
+      document.getElementById('detailLikeCount').textContent = Number(item.likes) || 0;
+      likeBtn.onclick = () => toggleLike(item.id, likeBtn);
+
+      const statusBtn = document.getElementById('detailStatusBtn');
+      if (isSold) {
+        statusBtn.textContent = '판매중으로 변경';
+        statusBtn.className = 'flex-1 py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm active:scale-95 transition';
+        statusBtn.onclick = () => openPinModal({ type: 'status', itemId: item.id, nextStatus: 'available' });
+      } else {
+        statusBtn.textContent = '판매완료 처리';
+        statusBtn.className = 'flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm active:scale-95 transition';
+        statusBtn.onclick = () => openPinModal({ type: 'status', itemId: item.id, nextStatus: 'sold' });
+      }
+
+      document.getElementById('detailDeleteBtn').onclick = () =>
+        openPinModal({ type: 'delete', itemId: item.id });
+    }
+
+    function closeDetailModal() {
+      selectedItemId = null;
+      const modal = document.getElementById('detailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    // ================= PIN Modal Logic =================
+    function openPinModal(actionInfo) {
+      pendingPinAction = actionInfo;
+      const titleEl = document.getElementById('pinModalTitle');
+      const descEl = document.getElementById('pinModalDesc');
+      const confirmBtn = document.getElementById('btnPinConfirm');
+
+      if (actionInfo.type === 'delete') {
+        titleEl.textContent = '물품 삭제 확인';
+        descEl.textContent = '삭제하면 복구할 수 없어요. 숫자 4자리 비밀번호를 입력해 주세요.';
+        confirmBtn.className = 'py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 disabled:bg-gray-300 text-white font-bold text-sm';
+        confirmBtn.textContent = '삭제하기';
+      } else if (actionInfo.nextStatus === 'sold') {
+        titleEl.textContent = '판매완료 처리';
+        descEl.textContent = '물품 등록 시 입력한 숫자 4자리 비밀번호를 입력해 주세요.';
+        confirmBtn.className = 'py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 text-white font-bold text-sm';
+        confirmBtn.textContent = '판매완료';
+      } else {
+        titleEl.textContent = '판매중으로 변경';
+        descEl.textContent = '물품 등록 시 입력한 숫자 4자리 비밀번호를 입력해 주세요.';
+        confirmBtn.className = 'py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:bg-gray-300 text-white font-bold text-sm';
+        confirmBtn.textContent = '변경하기';
+      }
+
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinErrorMsg').classList.add('hidden');
+
+      const modal = document.getElementById('pinModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('pinInput').focus(), 80);
+    }
+
+    function closePinModal() {
+      pendingPinAction = null;
+      const modal = document.getElementById('pinModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('pinForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!pendingPinAction) return;
+
+      const password = document.getElementById('pinInput').value.trim();
+      const errEl = document.getElementById('pinErrorMsg');
+
+      if (!/^\d{4}$/.test(password)) {
+        errEl.textContent = '숫자 4자리를 입력해 주세요.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const btn = document.getElementById('btnPinConfirm');
+      const prevText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '처리 중...';
+      errEl.classList.add('hidden');
+
+      try {
+        if (pendingPinAction.type === 'delete') {
+          const res = await apiPost({
+            action: 'delete',
+            id: pendingPinAction.itemId,
+            password
+          });
+          if (!res.ok) throw new Error(res.error || '삭제에 실패했습니다.');
+
+          allItems = allItems.filter(i => i.id !== pendingPinAction.itemId);
+          updateStats();
+          renderGallery();
+          closePinModal();
+          closeDetailModal();
+          showToast('물품이 삭제되었습니다.', 'success');
+        } else {
+          const res = await apiPost({
+            action: 'status',
+            id: pendingPinAction.itemId,
+            password,
+            status: pendingPinAction.nextStatus
+          });
+          if (!res.ok) throw new Error(res.error || '상태 변경에 실패했습니다.');
+
+          const target = allItems.find(i => i.id === pendingPinAction.itemId);
+          if (target) {
+            target.status = res.status;
+            updateStats();
+            renderGallery();
+            syncDetailModalContent(target);
+          }
+          closePinModal();
+          showToast(
+            res.status === 'sold' ? '판매완료로 변경되었어요! ✅' : '다시 판매중으로 변경되었어요!',
+            'success'
+          );
+        }
+      } catch (err) {
+        errEl.textContent = err.message || '처리에 실패했습니다.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevText;
+      }
+    });
+
+    // Backdrop click & ESC close
+    ['registerModal', 'detailModal', 'pinModal'].forEach(id => {
+      document.getElementById(id).addEventListener('click', (e) => {
+        if (e.target.id === id) {
+          if (id === 'registerModal') closeRegisterModal();
+          else if (id === 'detailModal') closeDetailModal();
+          else closePinModal();
+        }
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!document.getElementById('pinModal').classList.contains('hidden')) closePinModal();
+        else if (!document.getElementById('detailModal').classList.contains('hidden')) closeDetailModal();
+        else if (!document.getElementById('registerModal').classList.contains('hidden')) closeRegisterModal();
+      }
+    });
+
+    // Initial load
+    loadItems();
+  </script>
+</body>
+</html>

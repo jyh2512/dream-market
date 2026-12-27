@@ -13,6 +13,9 @@ const SHEET_NAME = 'Items';
 const DRIVE_FOLDER_NAME = '꿈꾸장터_사진';
 const PROP_FOLDER_ID = 'DRIVE_FOLDER_ID';
 const ALLOWED_CATEGORIES = ['도서/문구', '장난감/취미', '의류/잡화', '생활/기타'];
+const DEFAULT_SALE_TYPE = '일반 현장 거래';
+const FAMILY_MADE_SALE_TYPE = 'Made by 꿈마실 가족';
+const ALLOWED_SALE_TYPES = [DEFAULT_SALE_TYPE, FAMILY_MADE_SALE_TYPE];
 const HEADERS = [
   'id',
   'sellerName',
@@ -24,7 +27,9 @@ const HEADERS = [
   'likes',
   'status',
   'password',
-  'createdAt'
+  'createdAt',
+  'saleType',
+  'price'
 ];
 
 /**
@@ -50,23 +55,12 @@ function setupDreamMarketAuto() {
     }
   }
 
-  // 헤더 초기화 (1행이 비어있으면 헤더 작성)
-  if (sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
-    const headerRange = sheet.getRange(1, 1, 1, HEADERS.length);
-    headerRange
-      .setFontWeight('bold')
-      .setBackground('#F97316')
-      .setFontColor('#FFFFFF')
-      .setHorizontalAlignment('center');
-    sheet.setFrozenRows(1);
-    sheet.setColumnWidths(1, HEADERS.length, 140);
-    sheet.setColumnWidth(5, 260); // description
-    sheet.setColumnWidth(6, 240); // imageUrl
-  }
+  // 헤더 초기화 및 신규 컬럼(saleType, price) 보강
+  ensureSheetHeaders_(sheet);
 
-  // 비밀번호 컬럼(J열)을 텍스트 서식으로 고정하여 앞자리 0 유지
+  // 비밀번호 컬럼(J열), 판매금액 컬럼(M열)을 텍스트 서식으로 고정하여 앞자리 0 및 자유 텍스트 보존
   sheet.getRange('J:J').setNumberFormat('@');
+  sheet.getRange('M:M').setNumberFormat('@');
 
   // 2. 구글 드라이브 사진 저장 폴더 생성 또는 재사용
   const props = PropertiesService.getScriptProperties();
@@ -177,6 +171,63 @@ function doPost(e) {
 }
 
 /**
+ * 시트 헤더 초기화 및 기존 시트에 신규 컬럼(saleType, price) 자동 보강
+ */
+function ensureSheetHeaders_(sheet) {
+  if (sheet.getMaxColumns() < HEADERS.length) {
+    sheet.insertColumnsAfter(sheet.getMaxColumns(), HEADERS.length - sheet.getMaxColumns());
+  }
+
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+    const headerRange = sheet.getRange(1, 1, 1, HEADERS.length);
+    headerRange
+      .setFontWeight('bold')
+      .setBackground('#F97316')
+      .setFontColor('#FFFFFF')
+      .setHorizontalAlignment('center');
+    sheet.setFrozenRows(1);
+    sheet.setColumnWidths(1, HEADERS.length, 140);
+    sheet.setColumnWidth(5, 260); // description
+    sheet.setColumnWidth(6, 240); // imageUrl
+    sheet.setColumnWidth(12, 160); // saleType
+    sheet.setColumnWidth(13, 150); // price
+    return;
+  }
+
+  const currentHeaders = sheet.getRange(1, 1, 1, HEADERS.length).getValues()[0];
+  let updated = false;
+  for (let i = 0; i < HEADERS.length; i++) {
+    if (!String(currentHeaders[i] || '').trim()) {
+      const cell = sheet.getRange(1, i + 1);
+      cell.setValue(HEADERS[i]);
+      cell
+        .setFontWeight('bold')
+        .setBackground('#F97316')
+        .setFontColor('#FFFFFF')
+        .setHorizontalAlignment('center');
+      if (i === 11) sheet.setColumnWidth(12, 160);
+      if (i === 12) {
+        sheet.setColumnWidth(13, 150);
+        sheet.getRange('M:M').setNumberFormat('@');
+      }
+      updated = true;
+    }
+  }
+  if (updated) {
+    sheet.getRange('M:M').setNumberFormat('@');
+  }
+}
+
+/**
+ * 판매 유형 정규화 (기존 데이터 호환)
+ */
+function normalizeSaleType_(raw) {
+  const val = String(raw || '').trim();
+  return val === FAMILY_MADE_SALE_TYPE ? FAMILY_MADE_SALE_TYPE : DEFAULT_SALE_TYPE;
+}
+
+/**
  * Items 시트 가져오기 (없으면 자동 설정 실행)
  */
 function getItemsSheet_() {
@@ -185,6 +236,8 @@ function getItemsSheet_() {
   if (!sheet) {
     setupDreamMarketAuto();
     sheet = ss.getSheetByName(SHEET_NAME);
+  } else {
+    ensureSheetHeaders_(sheet);
   }
   return sheet;
 }
@@ -223,6 +276,8 @@ function getAllItems_() {
   for (let i = 0; i < values.length; i++) {
     const row = values[i];
     if (!row[0]) continue;
+    const saleType = normalizeSaleType_(row[11]);
+    const price = saleType === FAMILY_MADE_SALE_TYPE ? String(row[12] || '').trim() : '';
     items.push({
       id: String(row[0]),
       sellerName: String(row[1] || ''),
@@ -233,7 +288,9 @@ function getAllItems_() {
       imageFileId: String(row[6] || ''),
       likes: Number(row[7]) || 0,
       status: String(row[8] || 'available'),
-      createdAt: row[10] ? String(row[10]) : ''
+      createdAt: row[10] ? String(row[10]) : '',
+      saleType: saleType,
+      price: price
     });
   }
 
@@ -248,6 +305,10 @@ function getAllItems_() {
 function createItem_(payload) {
   const sellerName = String(payload.sellerName || '').trim();
   const category = String(payload.category || '').trim();
+  const saleTypeRaw = String(payload.saleType || '').trim();
+  const saleType = saleTypeRaw || DEFAULT_SALE_TYPE;
+  const priceRaw = String(payload.price || '').trim();
+  const price = saleType === FAMILY_MADE_SALE_TYPE ? priceRaw : '';
   const title = String(payload.title || '').trim();
   const description = String(payload.description || '').trim();
   const password = String(payload.password || '').trim();
@@ -258,6 +319,12 @@ function createItem_(payload) {
   }
   if (ALLOWED_CATEGORIES.indexOf(category) === -1) {
     return { ok: false, error: '올바른 카테고리를 선택해 주세요.' };
+  }
+  if (ALLOWED_SALE_TYPES.indexOf(saleType) === -1) {
+    return { ok: false, error: '올바른 판매 유형을 선택해 주세요.' };
+  }
+  if (price.length > 40) {
+    return { ok: false, error: '판매금액은 40자 이내로 입력해 주세요.' };
   }
   if (!title || title.length > 60) {
     return { ok: false, error: '물품명을 입력해 주세요 (최대 60자).' };
@@ -288,7 +355,7 @@ function createItem_(payload) {
   const createdAt = new Date().toISOString();
 
   const sheet = getItemsSheet_();
-  // 비밀번호 앞자리 0 보존을 위해 앞쪽에 작은따옴표(')를 붙여 텍스트로 저장
+  // 비밀번호 앞자리 0 및 판매금액 자유 텍스트 보존을 위해 작은따옴표(')를 붙여 텍스트로 저장
   sheet.appendRow([
     id,
     sellerName,
@@ -300,7 +367,9 @@ function createItem_(payload) {
     0,
     'available',
     "'" + password,
-    createdAt
+    createdAt,
+    saleType,
+    price ? "'" + price : ''
   ]);
 
   return {
@@ -315,7 +384,9 @@ function createItem_(payload) {
       imageFileId: fileId,
       likes: 0,
       status: 'available',
-      createdAt: createdAt
+      createdAt: createdAt,
+      saleType: saleType,
+      price: price
     }
   };
 }
@@ -356,11 +427,23 @@ function updateItem_(payload) {
   if (!verifyPassword_(found.rowValues[9], password)) {
     return { ok: false, error: '비밀번호가 일치하지 않습니다.' };
   }
+
+  const saleTypeRaw = String(payload.saleType || '').trim();
+  const saleType = saleTypeRaw || normalizeSaleType_(found.rowValues[11]);
+  const priceRaw = String(payload.price || '').trim();
+  const price = saleType === FAMILY_MADE_SALE_TYPE ? priceRaw : '';
+
   if (!sellerName || sellerName.length > 30) {
     return { ok: false, error: '판매자 이름을 입력해 주세요 (최대 30자).' };
   }
   if (ALLOWED_CATEGORIES.indexOf(category) === -1) {
     return { ok: false, error: '올바른 카테고리를 선택해 주세요.' };
+  }
+  if (ALLOWED_SALE_TYPES.indexOf(saleType) === -1) {
+    return { ok: false, error: '올바른 판매 유형을 선택해 주세요.' };
+  }
+  if (price.length > 40) {
+    return { ok: false, error: '판매금액은 40자 이내로 입력해 주세요.' };
   }
   if (!title || title.length > 60) {
     return { ok: false, error: '물품명을 입력해 주세요 (최대 60자).' };
@@ -403,6 +486,12 @@ function updateItem_(payload) {
     imageFileId
   ]]);
 
+  // saleType, price (L~M열) 수정
+  found.sheet.getRange(found.rowIndex, 12, 1, 2).setValues([[
+    saleType,
+    price ? "'" + price : ''
+  ]]);
+
   return {
     ok: true,
     item: {
@@ -415,7 +504,9 @@ function updateItem_(payload) {
       imageFileId: imageFileId,
       likes: Number(found.rowValues[7]) || 0,
       status: String(found.rowValues[8] || 'available'),
-      createdAt: found.rowValues[10] ? String(found.rowValues[10]) : ''
+      createdAt: found.rowValues[10] ? String(found.rowValues[10]) : '',
+      saleType: saleType,
+      price: price
     }
   };
 }

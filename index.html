@@ -120,14 +120,28 @@
           <span class="opacity-50">|</span>
           <span>판매중 <strong id="statAvailable" class="text-sm font-bold">0</strong>개</span>
         </div>
-        <span class="text-orange-50/95 font-medium">가격 없이 현장 거래 💛</span>
+        <span class="text-orange-50/95 font-medium">현장 거래 · Made by 꿈마실 가족 💛</span>
       </div>
     </div>
   </header>
 
-  <!-- Sticky Category Filter Bar -->
+  <!-- Sticky Filter Bar (Sale Type + Category) -->
   <nav class="sticky top-0 z-30 bg-cream/95 backdrop-blur-md border-b border-orange-100/80 shadow-sm shadow-orange-100/40">
-    <div class="max-w-5xl mx-auto px-4 py-2.5">
+    <div class="max-w-5xl mx-auto px-4 py-2 space-y-2">
+      <!-- Sale Type Filter -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="saleTypeBar">
+        <button data-sale="전체" class="sale-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold transition bg-gray-900 text-white shadow-xs">
+          전체 유형
+        </button>
+        <button data-sale="일반 현장 거래" class="sale-btn shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition bg-white text-gray-600 border border-gray-200 hover:bg-gray-50">
+          🤝 일반 현장 거래
+        </button>
+        <button data-sale="Made by 꿈마실 가족" class="sale-btn shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition bg-violet-50/80 text-violet-700 border border-violet-200 hover:bg-violet-100">
+          🏡 Made by 꿈마실 가족
+        </button>
+      </div>
+
+      <!-- Category Filter -->
       <div class="flex items-center gap-2 overflow-x-auto no-scrollbar" id="categoryBar">
         <button data-cat="전체" class="cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition bg-brand-500 text-white shadow-sm">
           ✨ 전체
@@ -239,7 +253,7 @@
       <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0">
         <div>
           <h2 id="registerModalTitle" class="font-display text-xl text-gray-900">보물 물품 등록하기</h2>
-          <p id="registerModalSub" class="text-xs text-gray-500">회원가입 없이 바로 올려요 (가격 없음 · 현장 거래)</p>
+          <p id="registerModalSub" class="text-xs text-gray-500">회원가입 없이 바로 올려요 · 판매 유형을 선택해 주세요</p>
         </div>
         <button type="button" onclick="closeRegisterModal()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600">
           ✕
@@ -292,6 +306,41 @@
             placeholder="예) 김꿈마실 (또는 닉네임)"
             class="w-full px-3.5 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
           />
+        </div>
+
+        <!-- Sale Type -->
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1.5">
+            판매 유형 <span class="text-brand-500">*</span>
+          </label>
+          <input id="inputSaleType" type="hidden" value="일반 현장 거래" />
+          <div class="grid grid-cols-2 gap-2" id="formSaleTypeGroup">
+            <button type="button" data-val="일반 현장 거래" class="form-sale-btn py-2.5 px-3 rounded-xl text-left border-2 border-brand-500 bg-brand-50 text-brand-700 transition">
+              <div class="text-xs sm:text-sm font-bold">🤝 일반 현장 거래</div>
+              <div class="text-[11px] opacity-80 mt-0.5">가격 없이 현장 거래</div>
+            </button>
+            <button type="button" data-val="Made by 꿈마실 가족" class="form-sale-btn py-2.5 px-3 rounded-xl text-left border border-gray-200 bg-white text-gray-600 hover:bg-violet-50/50 transition">
+              <div class="text-xs sm:text-sm font-bold">🏡 Made by 꿈마실 가족</div>
+              <div class="text-[11px] opacity-80 mt-0.5">판매금액 자유 입력</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Price (Only for Made by 꿈마실 가족) -->
+        <div id="priceFieldWrap" class="hidden bg-violet-50/70 border border-violet-200/80 rounded-2xl p-3.5">
+          <label for="inputPrice" class="block text-xs font-bold text-violet-900 mb-1.5">
+            판매금액 <span class="text-[11px] font-medium text-violet-500">(자유 입력)</span>
+          </label>
+          <input
+            id="inputPrice"
+            type="text"
+            maxlength="40"
+            placeholder="예) 5,000원, 개당 3,000원 등 자유 기재"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-violet-200 bg-white text-sm focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
+          />
+          <p class="text-[11px] text-violet-700/80 mt-1.5">
+            금액이나 가격 안내를 자유롭게 적어 주세요. 비워두면 '현장 문의'로 표시돼요.
+          </p>
         </div>
 
         <!-- Category -->
@@ -406,20 +455,26 @@
       </div>
 
       <div class="overflow-y-auto px-5 py-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
             <span id="detailCategory" class="text-xs font-bold px-2.5 py-1 rounded-full bg-orange-100 text-orange-700"></span>
+            <span id="detailSaleTypeBadge" class="text-xs font-bold px-2.5 py-1 rounded-full"></span>
             <span id="detailStatusBadge" class="text-xs font-bold px-2.5 py-1 rounded-full"></span>
           </div>
-          <span id="detailDate" class="text-[11px] text-gray-400"></span>
+          <span id="detailDate" class="text-[11px] text-gray-400 shrink-0 pt-0.5"></span>
         </div>
 
         <h3 id="detailTitle" class="text-xl font-extrabold text-gray-900 leading-snug"></h3>
 
+        <div id="detailPriceBox" class="hidden flex items-center justify-between gap-2 bg-violet-50 border border-violet-200/80 px-3.5 py-2.5 rounded-xl">
+          <span class="text-xs font-bold text-violet-700">🏷️ 판매금액</span>
+          <strong id="detailPriceValue" class="text-base font-extrabold text-violet-900"></strong>
+        </div>
+
         <div class="flex items-center gap-2 text-xs text-gray-600 bg-cream px-3 py-2 rounded-xl border border-orange-100">
           <span class="text-base">🙋</span>
           <span>판매자: <strong id="detailSeller" class="text-gray-900"></strong></span>
-          <span class="ml-auto text-brand-600 font-semibold">현장 거래</span>
+          <span id="detailTradeLabel" class="ml-auto text-brand-600 font-semibold">현장 거래</span>
         </div>
 
         <p id="detailDesc" class="text-sm text-gray-700 leading-relaxed whitespace-pre-line py-1"></p>
@@ -516,6 +571,8 @@
     const API_URL = 'https://script.google.com/macros/s/AKfycbzRPT94eM6Bk8jttLa3qWwoVhy_Za1V3xlpEvWIRd2tKLRSl0Ei4MxQALVGDKcHN3Py/exec';
 
     const LIKED_STORAGE_KEY = 'dream_market_liked_ids_v1';
+    const DEFAULT_SALE_TYPE = '일반 현장 거래';
+    const FAMILY_MADE_SALE_TYPE = 'Made by 꿈마실 가족';
     const CATEGORY_META = {
       '도서/문구': { emoji: '📚', badgeClass: 'bg-sky-50 text-sky-700 border border-sky-100' },
       '장난감/취미': { emoji: '🧸', badgeClass: 'bg-amber-50 text-amber-700 border border-amber-100' },
@@ -524,6 +581,7 @@
     };
 
     let allItems = [];
+    let activeSaleType = '전체';
     let activeCategory = '전체';
     let compressedBase64 = '';
     let selectedItemId = null;
@@ -531,6 +589,14 @@
     let editingPin = '';
     let pendingPinAction = null; // { type: 'status'|'edit'|'delete', itemId, nextStatus }
     const likeBusySet = new Set();
+
+    function getItemSaleType(item) {
+      return item && item.saleType === FAMILY_MADE_SALE_TYPE ? FAMILY_MADE_SALE_TYPE : DEFAULT_SALE_TYPE;
+    }
+
+    function isFamilyMadeItem(item) {
+      return getItemSaleType(item) === FAMILY_MADE_SALE_TYPE;
+    }
 
     // ================= LocalStorage Liked Helper =================
     function getLikedIds() {
@@ -729,21 +795,31 @@
       const likedSet = getLikedIds();
 
       let filtered = allItems;
+      if (activeSaleType !== '전체') {
+        filtered = filtered.filter(item => getItemSaleType(item) === activeSaleType);
+      }
       if (activeCategory === '찜한물품') {
-        filtered = allItems.filter(item => likedSet.has(item.id));
+        filtered = filtered.filter(item => likedSet.has(item.id));
       } else if (activeCategory !== '전체') {
-        filtered = allItems.filter(item => item.category === activeCategory);
+        filtered = filtered.filter(item => item.category === activeCategory);
       }
 
       if (filtered.length === 0) {
         itemsGrid.classList.add('hidden');
         emptyBox.classList.remove('hidden');
-        document.getElementById('emptyTitle').textContent =
-          activeCategory === '찜한물품'
+        let emptyTitle = '아직 등록된 물품이 없어요';
+        if (activeCategory === '찜한물품') {
+          emptyTitle = activeSaleType === '전체'
             ? '아직 찜한 물품이 없어요'
-            : activeCategory === '전체'
-              ? '아직 등록된 물품이 없어요'
-              : `'${activeCategory}' 카테고리에 물품이 없어요`;
+            : `'${activeSaleType}'에서 찜한 물품이 없어요`;
+        } else if (activeSaleType !== '전체' && activeCategory !== '전체') {
+          emptyTitle = `'${activeSaleType} · ${activeCategory}' 물품이 없어요`;
+        } else if (activeSaleType !== '전체') {
+          emptyTitle = `'${activeSaleType}' 물품이 아직 없어요`;
+        } else if (activeCategory !== '전체') {
+          emptyTitle = `'${activeCategory}' 카테고리에 물품이 없어요`;
+        }
+        document.getElementById('emptyTitle').textContent = emptyTitle;
         document.getElementById('emptySub').textContent =
           activeCategory === '찜한물품'
             ? '마음에 드는 보물에 ❤️ 하트를 눌러 찜해 보세요!'
@@ -757,6 +833,8 @@
       itemsGrid.innerHTML = filtered.map(item => {
         const isSold = item.status === 'sold';
         const isLiked = likedSet.has(item.id);
+        const familyMade = isFamilyMadeItem(item);
+        const priceText = familyMade ? String(item.price || '').trim() : '';
         const catMeta = CATEGORY_META[item.category] || { emoji: '🎁', badgeClass: 'bg-gray-100 text-gray-700' };
         const imgSrc = escapeHtml(buildImgTagSrc(item));
         const fileIdAttr = escapeHtml(item.imageFileId || '');
@@ -764,7 +842,7 @@
         return `
           <article
             onclick="openDetailModal('${escapeHtml(item.id)}')"
-            class="group bg-white rounded-2xl overflow-hidden border border-orange-100/90 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col ${isSold ? 'opacity-80' : ''}"
+            class="group bg-white rounded-2xl overflow-hidden border ${familyMade ? 'border-violet-200/90' : 'border-orange-100/90'} shadow-sm hover:shadow-md transition cursor-pointer flex flex-col ${isSold ? 'opacity-80' : ''}"
           >
             <div class="relative aspect-square bg-orange-50 overflow-hidden">
               <img
@@ -777,6 +855,11 @@
               <span class="absolute top-2 left-2 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full backdrop-blur-sm bg-white/90 text-gray-800 shadow-xs">
                 ${catMeta.emoji} ${escapeHtml(item.category)}
               </span>
+              ${familyMade ? `
+                <span class="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full backdrop-blur-sm bg-violet-600/90 text-white shadow-xs">
+                  🏡 Made by 꿈마실 가족
+                </span>
+              ` : ''}
               ${isSold ? `
                 <div class="absolute inset-0 bg-black/45 flex items-center justify-center">
                   <span class="px-3.5 py-1 rounded-full border-2 border-white/90 text-white font-display text-base tracking-wide bg-black/30">
@@ -791,6 +874,12 @@
                 <h3 class="font-bold text-sm text-gray-900 leading-snug line-clamp-2">
                   ${escapeHtml(item.title)}
                 </h3>
+                ${familyMade ? `
+                  <div class="mt-1 inline-flex items-center gap-1 max-w-full px-2 py-0.5 rounded-lg bg-violet-50 border border-violet-100 text-violet-700 text-xs font-extrabold">
+                    <span class="shrink-0">🏷️</span>
+                    <span class="truncate">${escapeHtml(priceText || '현장 문의')}</span>
+                  </div>
+                ` : ''}
                 <p class="text-[11px] text-gray-500 mt-1 line-clamp-2 leading-relaxed">
                   ${escapeHtml(item.description)}
                 </p>
@@ -879,7 +968,30 @@
       }
     }
 
-    // ================= Category Filter =================
+    // ================= Sale Type & Category Filters =================
+    document.getElementById('saleTypeBar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.sale-btn');
+      if (!btn) return;
+      activeSaleType = btn.dataset.sale;
+
+      document.querySelectorAll('.sale-btn').forEach(b => {
+        const isCurrent = b.dataset.sale === activeSaleType;
+        if (isCurrent) {
+          if (b.dataset.sale === FAMILY_MADE_SALE_TYPE) {
+            b.className = 'sale-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold transition bg-violet-600 text-white shadow-xs';
+          } else {
+            b.className = 'sale-btn shrink-0 px-3 py-1 rounded-full text-xs font-bold transition bg-gray-900 text-white shadow-xs';
+          }
+        } else if (b.dataset.sale === FAMILY_MADE_SALE_TYPE) {
+          b.className = 'sale-btn shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition bg-violet-50/80 text-violet-700 border border-violet-200 hover:bg-violet-100';
+        } else {
+          b.className = 'sale-btn shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition bg-white text-gray-600 border border-gray-200 hover:bg-gray-50';
+        }
+      });
+
+      renderGallery();
+    });
+
     document.getElementById('categoryBar').addEventListener('click', (e) => {
       const btn = e.target.closest('.cat-btn');
       if (!btn) return;
@@ -905,8 +1017,11 @@
       editingPin = '';
       resetRegisterForm();
 
+      const initialSaleType = activeSaleType === FAMILY_MADE_SALE_TYPE ? FAMILY_MADE_SALE_TYPE : DEFAULT_SALE_TYPE;
+      selectFormSaleType(initialSaleType);
+
       document.getElementById('registerModalTitle').textContent = '보물 물품 등록하기';
-      document.getElementById('registerModalSub').textContent = '회원가입 없이 바로 올려요 (가격 없음 · 현장 거래)';
+      document.getElementById('registerModalSub').textContent = '회원가입 없이 바로 올려요 · 판매 유형을 선택해 주세요';
       document.getElementById('passwordFieldWrap').classList.remove('hidden');
       document.getElementById('inputPassword').required = true;
       document.getElementById('btnSubmitItem').innerHTML = '<span>장터에 물품 올리기</span>';
@@ -940,6 +1055,9 @@
 
       // 기존 입력값 채우기
       document.getElementById('inputSeller').value = item.sellerName || '';
+      const itemSaleType = getItemSaleType(item);
+      selectFormSaleType(itemSaleType);
+      document.getElementById('inputPrice').value = itemSaleType === FAMILY_MADE_SALE_TYPE ? (item.price || '') : '';
       selectFormCategory(item.category || '도서/문구');
       document.getElementById('inputTitle').value = item.title || '';
       document.getElementById('inputDesc').value = item.description || '';
@@ -976,7 +1094,30 @@
       document.getElementById('photoMetaBadge').classList.add('hidden');
       document.getElementById('btnChangePhoto').classList.add('hidden');
       document.getElementById('descCount').textContent = '0 / 300';
+      document.getElementById('inputPrice').value = '';
+      selectFormSaleType(DEFAULT_SALE_TYPE);
       selectFormCategory('도서/문구');
+    }
+
+    function selectFormSaleType(val) {
+      const normalized = val === FAMILY_MADE_SALE_TYPE ? FAMILY_MADE_SALE_TYPE : DEFAULT_SALE_TYPE;
+      document.getElementById('inputSaleType').value = normalized;
+
+      document.querySelectorAll('.form-sale-btn').forEach(btn => {
+        const active = btn.dataset.val === normalized;
+        if (active && btn.dataset.val === FAMILY_MADE_SALE_TYPE) {
+          btn.className = 'form-sale-btn py-2.5 px-3 rounded-xl text-left border-2 border-violet-500 bg-violet-50 text-violet-800 transition';
+        } else if (active) {
+          btn.className = 'form-sale-btn py-2.5 px-3 rounded-xl text-left border-2 border-brand-500 bg-brand-50 text-brand-700 transition';
+        } else if (btn.dataset.val === FAMILY_MADE_SALE_TYPE) {
+          btn.className = 'form-sale-btn py-2.5 px-3 rounded-xl text-left border border-gray-200 bg-white text-gray-600 hover:bg-violet-50/50 transition';
+        } else {
+          btn.className = 'form-sale-btn py-2.5 px-3 rounded-xl text-left border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 transition';
+        }
+      });
+
+      const priceWrap = document.getElementById('priceFieldWrap');
+      priceWrap.classList.toggle('hidden', normalized !== FAMILY_MADE_SALE_TYPE);
     }
 
     function selectFormCategory(val) {
@@ -988,6 +1129,11 @@
           : 'form-cat-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 transition';
       });
     }
+
+    document.getElementById('formSaleTypeGroup').addEventListener('click', (e) => {
+      const btn = e.target.closest('.form-sale-btn');
+      if (btn) selectFormSaleType(btn.dataset.val);
+    });
 
     document.getElementById('formCategoryGroup').addEventListener('click', (e) => {
       const btn = e.target.closest('.form-cat-btn');
@@ -1040,6 +1186,10 @@
       }
 
       const sellerName = document.getElementById('inputSeller').value.trim();
+      const saleType = document.getElementById('inputSaleType').value.trim() || DEFAULT_SALE_TYPE;
+      const price = saleType === FAMILY_MADE_SALE_TYPE
+        ? document.getElementById('inputPrice').value.trim()
+        : '';
       const category = document.getElementById('inputCategory').value.trim();
       const title = document.getElementById('inputTitle').value.trim();
       const description = document.getElementById('inputDesc').value.trim();
@@ -1067,6 +1217,8 @@
             id: editingItemId,
             password,
             sellerName,
+            saleType,
+            price,
             category,
             title,
             description
@@ -1096,6 +1248,8 @@
           const res = await apiPost({
             action: 'create',
             sellerName,
+            saleType,
+            price,
             category,
             title,
             description,
@@ -1145,6 +1299,8 @@
       const isSold = item.status === 'sold';
       const likedSet = getLikedIds();
       const isLiked = likedSet.has(item.id);
+      const familyMade = isFamilyMadeItem(item);
+      const priceText = familyMade ? String(item.price || '').trim() : '';
       const catMeta = CATEGORY_META[item.category] || { emoji: '🎁', badgeClass: 'bg-gray-100 text-gray-700' };
 
       const imgEl = document.getElementById('detailImg');
@@ -1157,6 +1313,15 @@
       document.getElementById('detailCategory').textContent = `${catMeta.emoji} ${item.category}`;
       document.getElementById('detailCategory').className = `text-xs font-bold px-2.5 py-1 rounded-full ${catMeta.badgeClass}`;
 
+      const saleTypeBadge = document.getElementById('detailSaleTypeBadge');
+      if (familyMade) {
+        saleTypeBadge.textContent = '🏡 Made by 꿈마실 가족';
+        saleTypeBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 border border-violet-200';
+      } else {
+        saleTypeBadge.textContent = '🤝 일반 현장 거래';
+        saleTypeBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-orange-50 text-orange-700 border border-orange-200';
+      }
+
       const statusBadge = document.getElementById('detailStatusBadge');
       statusBadge.textContent = isSold ? '판매완료' : '판매중';
       statusBadge.className = isSold
@@ -1165,7 +1330,29 @@
 
       document.getElementById('detailDate').textContent = formatShortDate(item.createdAt);
       document.getElementById('detailTitle').textContent = item.title;
+
+      const priceBox = document.getElementById('detailPriceBox');
+      const priceValue = document.getElementById('detailPriceValue');
+      if (familyMade) {
+        priceBox.classList.remove('hidden');
+        priceValue.textContent = priceText || '현장 문의';
+        priceValue.className = priceText
+          ? 'text-base font-extrabold text-violet-900'
+          : 'text-sm font-bold text-violet-500';
+      } else {
+        priceBox.classList.add('hidden');
+      }
+
       document.getElementById('detailSeller').textContent = item.sellerName;
+      const tradeLabel = document.getElementById('detailTradeLabel');
+      if (familyMade) {
+        tradeLabel.textContent = 'Made by 꿈마실 가족';
+        tradeLabel.className = 'ml-auto text-violet-700 font-bold';
+      } else {
+        tradeLabel.textContent = '가격 없음 · 현장 거래';
+        tradeLabel.className = 'ml-auto text-brand-600 font-semibold';
+      }
+
       document.getElementById('detailDesc').textContent = item.description;
 
       const likeBtn = document.getElementById('detailLikeBtn');

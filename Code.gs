@@ -13,8 +13,14 @@ const SHEET_NAME = 'Items';
 const DRIVE_FOLDER_NAME = '꿈꾸장터_사진';
 const PROP_FOLDER_ID = 'DRIVE_FOLDER_ID';
 const ALLOWED_CATEGORIES = ['도서/문구', '장난감/취미', '의류/잡화', '생활/기타'];
-const DEFAULT_SALE_TYPE = '일반 현장 거래';
-const FAMILY_MADE_SALE_TYPE = 'Made by 꿈마실 가족';
+const DEFAULT_SALE_TYPE = '중고물품';
+const FAMILY_MADE_SALE_TYPE = '직접 생산 물품';
+const LEGACY_SALE_TYPE_MAP = {
+  '중고물품': DEFAULT_SALE_TYPE,
+  '일반 현장 거래': DEFAULT_SALE_TYPE,
+  '직접 생산 물품': FAMILY_MADE_SALE_TYPE,
+  'Made by 꿈마실 가족': FAMILY_MADE_SALE_TYPE
+};
 const ALLOWED_SALE_TYPES = [DEFAULT_SALE_TYPE, FAMILY_MADE_SALE_TYPE];
 const HEADERS = [
   'id',
@@ -220,11 +226,14 @@ function ensureSheetHeaders_(sheet) {
 }
 
 /**
- * 판매 유형 정규화 (기존 데이터 호환)
+ * 판매 유형 정규화 (기존 데이터 및 이전 명칭 호환)
  */
 function normalizeSaleType_(raw) {
   const val = String(raw || '').trim();
-  return val === FAMILY_MADE_SALE_TYPE ? FAMILY_MADE_SALE_TYPE : DEFAULT_SALE_TYPE;
+  if (val === FAMILY_MADE_SALE_TYPE || val === 'Made by 꿈마실 가족') {
+    return FAMILY_MADE_SALE_TYPE;
+  }
+  return DEFAULT_SALE_TYPE;
 }
 
 /**
@@ -306,7 +315,7 @@ function createItem_(payload) {
   const sellerName = String(payload.sellerName || '').trim();
   const category = String(payload.category || '').trim();
   const saleTypeRaw = String(payload.saleType || '').trim();
-  const saleType = saleTypeRaw || DEFAULT_SALE_TYPE;
+  const saleType = saleTypeRaw ? (LEGACY_SALE_TYPE_MAP[saleTypeRaw] || saleTypeRaw) : DEFAULT_SALE_TYPE;
   const priceRaw = String(payload.price || '').trim();
   const price = saleType === FAMILY_MADE_SALE_TYPE ? priceRaw : '';
   const title = String(payload.title || '').trim();
@@ -429,7 +438,7 @@ function updateItem_(payload) {
   }
 
   const saleTypeRaw = String(payload.saleType || '').trim();
-  const saleType = saleTypeRaw || normalizeSaleType_(found.rowValues[11]);
+  const saleType = saleTypeRaw ? (LEGACY_SALE_TYPE_MAP[saleTypeRaw] || saleTypeRaw) : normalizeSaleType_(found.rowValues[11]);
   const priceRaw = String(payload.price || '').trim();
   const price = saleType === FAMILY_MADE_SALE_TYPE ? priceRaw : '';
 
